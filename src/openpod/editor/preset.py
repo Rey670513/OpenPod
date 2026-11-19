@@ -108,6 +108,64 @@ class PresetEditor:
 
         raise KeyError(model)
 
+    def _block_key(self, block) -> str:
+        dsp0 = self.data.get("data", {}).get("tone", {}).get("dsp0", {})
+        for key, data in dsp0.items():
+            if data is block.data:
+                return key
+        raise ValueError("block does not belong to this preset")
+
+    def footswitch(self, block):
+        from .controller import FootswitchAssignment
+        key = self._block_key(block)
+        fs_dsp0 = (
+            self.data.setdefault("data", {})
+            .setdefault("tone", {})
+            .setdefault("footswitch", {})
+            .setdefault("dsp0", {})
+        )
+        entry = fs_dsp0.setdefault(key, {})
+        return FootswitchAssignment(entry)
+
+    def assign_footswitch(
+        self,
+        block,
+        index: int,
+        label: str = None,
+        led_color: int = None,
+        momentary: bool = False,
+    ):
+        fs = self.footswitch(block)
+        fs.index = index
+        fs.enabled = True
+        fs.momentary = momentary
+        if label is not None:
+            fs.label = label
+        if led_color is not None:
+            fs.led_color = led_color
+
+    def assign_expression(
+        self,
+        block,
+        parameter: str = "Pedal",
+        controller: int = 1,
+        min_val: float = 0.0,
+        max_val: float = 1.0,
+    ):
+        key = self._block_key(block)
+        controllers = (
+            self.data.setdefault("data", {})
+            .setdefault("tone", {})
+            .setdefault("controller", {})
+            .setdefault("dsp0", {})
+            .setdefault(key, {})
+        )
+        controllers[parameter] = {
+            "@controller": int(controller),
+            "@min": float(min_val),
+            "@max": float(max_val),
+        }
+
     @property
     def snapshots(self):
         tone = self.data["data"]["tone"]
