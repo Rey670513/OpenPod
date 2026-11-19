@@ -62,4 +62,45 @@ class BinaryReader:
         data = self.read_bytes(size)
         self.seek(pos)
         return data
+
+
+class BinaryWriter:
+    """Little-endian binary writer."""
+
+    def __init__(self):
+        self._stream = BytesIO()
+
+    def tell(self) -> int:
+        return self._stream.tell()
+
+    def write_bytes(self, data: bytes) -> None:
+        self._stream.write(data)
+
+    def write_u8(self, value: int) -> None:
+        self.write_bytes(struct.pack("<B", value))
+
+    def write_u16(self, value: int) -> None:
+        self.write_bytes(struct.pack("<H", value))
+
+    def write_u32(self, value: int) -> None:
+        self.write_bytes(struct.pack("<I", value))
+
+    def write_i32(self, value: int) -> None:
+        self.write_bytes(struct.pack("<i", value))
+
+    def write_float(self, value: float) -> None:
+        self.write_bytes(struct.pack("<f", value))
+
+    def write_string(self, value: str, size: int | None = None, encoding: str = "utf-8") -> None:
+        encoded = value.encode(encoding)
+        if size is not None:
+            if len(encoded) >= size:
+                self.write_bytes(encoded[:size])
+            else:
+                self.write_bytes(encoded + b"\x00" * (size - len(encoded)))
+        else:
+            self.write_bytes(encoded + b"\x00")
+
+    def to_bytes(self) -> bytes:
+        return self._stream.getvalue()
     
