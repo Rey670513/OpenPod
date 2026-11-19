@@ -25,15 +25,17 @@ class PresetEditor:
 
     @property
     def amp(self):
-        return Amp(
-            self.data["data"]["tone"]["dsp0"]["block3"]
-        )
+        for block in self.blocks:
+            if isinstance(block, Amp):
+                return block
+        raise KeyError("Amp")
 
     @property
     def cab(self):
-        return Cab(
-            self.data["data"]["tone"]["dsp0"]["block4"]
-        )
+        for block in self.blocks:
+            if isinstance(block, Cab):
+                return block
+        raise KeyError("Cab")
 
     @property
     def blocks(self):

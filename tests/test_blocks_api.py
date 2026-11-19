@@ -35,3 +35,54 @@ def test_preset_blocks_uses_typed_cab():
     cab = next(block for block in preset.blocks if block.model == preset.cab.model)
 
     assert isinstance(cab, Cab)
+
+
+def test_preset_editor_resolves_amp_and_cab_in_non_standard_slots(tmp_path):
+    preset_data = {
+        "data": {
+            "meta": {"name": "Custom Slot Preset"},
+            "tone": {
+                "dsp0": {
+                    "block1": {"@model": "HD2_AmpBrit2204", "@type": 1, "@position": 1, "Drive": 0.5},
+                    "block2": {"@model": "HD2_Cab4x12Blackback30", "@type": 2, "@position": 2, "Level": 0.0},
+                }
+            },
+        }
+    }
+    preset_file = tmp_path / "custom_slot.pgp"
+    import json
+    preset_file.write_text(json.dumps(preset_data))
+
+    preset = PresetEditor(preset_file)
+
+    assert isinstance(preset.amp, Amp)
+    assert preset.amp.model == "HD2_AmpBrit2204"
+    assert isinstance(preset.cab, Cab)
+    assert preset.cab.model == "HD2_Cab4x12Blackback30"
+
+
+def test_preset_editor_raises_key_error_when_amp_or_cab_missing(tmp_path):
+    preset_data = {
+        "data": {
+            "meta": {"name": "No Amp Preset"},
+            "tone": {
+                "dsp0": {
+                    "block1": {"@model": "HD2_DistScream808Mono", "@type": 0, "@position": 1},
+                }
+            },
+        }
+    }
+    preset_file = tmp_path / "no_amp.pgp"
+    import json
+    import pytest
+    preset_file.write_text(json.dumps(preset_data))
+
+    preset = PresetEditor(preset_file)
+
+    with pytest.raises(KeyError, match="Amp"):
+        _ = preset.amp
+
+    with pytest.raises(KeyError, match="Cab"):
+        _ = preset.cab
+
+
