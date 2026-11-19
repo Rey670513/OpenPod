@@ -14,6 +14,30 @@ class PresetEditor:
     def __init__(self, filename):
         self.filename = Path(filename)
         self.data = json.loads(self.filename.read_text())
+        self._validate_structure()
+
+    def _validate_structure(self):
+        if not isinstance(self.data, dict) or "data" not in self.data:
+            raise ValueError("struktur preset tidak valid: root 'data' tidak ditemukan")
+        root = self.data["data"]
+        if not isinstance(root, dict) or "meta" not in root:
+            raise ValueError("struktur preset tidak valid: 'meta' tidak ditemukan")
+
+    def validate(self) -> bool:
+        """Validate that the preset contains complete tone and dsp0 structures."""
+        self._validate_structure()
+        root = self.data["data"]
+        if "tone" not in root or not isinstance(root["tone"], dict):
+            raise ValueError("struktur preset tidak valid: 'tone' tidak ditemukan")
+        if "dsp0" not in root["tone"] or not isinstance(root["tone"]["dsp0"], dict):
+            raise ValueError("struktur preset tidak valid: 'dsp0' tidak ditemukan")
+        return True
+
+    @property
+    def metadata(self):
+        from openpod.parser.metadata import MetadataParser
+
+        return MetadataParser(self.data["data"]["meta"]).parse()
 
     @property
     def name(self):

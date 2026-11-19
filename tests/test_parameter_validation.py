@@ -47,3 +47,22 @@ def test_block_rejects_non_finite_numeric_values(value):
         delay.set("Mix", value)
 
     assert delay.get("Mix") == original_mix
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_cab_setters_reject_non_finite_values(value):
+    preset = PresetEditor("Richie Sambora.pgp")
+    cab = preset.cab
+
+    with pytest.raises(ValueError, match="finite"):
+        cab.low_cut = value
+
+    with pytest.raises(ValueError, match="finite"):
+        cab.high_cut = value
+
+    with pytest.raises(ValueError, match="finite"):
+        cab.distance = value
+
+    with pytest.raises(ValueError, match="finite"):
+        cab.level = value
+

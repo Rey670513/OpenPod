@@ -15,7 +15,7 @@ class Cab(Block):
 
     @low_cut.setter
     def low_cut(self, value):
-        self._block["LowCut"] = float(value)
+        self.set("LowCut", float(value))
 
     @property
     def high_cut(self):
@@ -23,7 +23,7 @@ class Cab(Block):
 
     @high_cut.setter
     def high_cut(self, value):
-        self._block["HighCut"] = float(value)
+        self.set("HighCut", float(value))
 
     @property
     def distance(self):
@@ -31,7 +31,7 @@ class Cab(Block):
 
     @distance.setter
     def distance(self, value):
-        self._block["Distance"] = float(value)
+        self.set("Distance", float(value))
 
     @property
     def level(self):
@@ -39,5 +39,5 @@ class Cab(Block):
 
     @level.setter
     def level(self, value):
-        self._block["Level"] = float(value)
+        self.set("Level", float(value))
 
