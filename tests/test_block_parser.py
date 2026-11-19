@@ -27,3 +27,24 @@ def test_block_parser_skips_non_block_dsp_entries():
 
     assert len(blocks) == 1
     assert blocks[0].model == "Delay"
+
+
+def test_block_parser_maps_blocks_by_type_attribute_regardless_of_slot():
+    dsp_data = {
+        "block1": {"@model": "HD2_AmpCustom", "@type": 1, "@position": 1, "Drive": 0.5},
+        "block2": {"@model": "HD2_CabCustom", "@type": 2, "@position": 2, "Level": 0.0},
+        "block3": {"@model": "HD2_DistCustom", "@type": 0, "@position": 3},
+        "block4": {"@model": "HD2_DelayCustom", "@type": 5, "@position": 4},
+    }
+    blocks = BlockParser(dsp_data).parse()
+
+    assert len(blocks) == 4
+    assert isinstance(blocks[0], Amp)
+    assert isinstance(blocks[1], Cab)
+    assert type(blocks[2]) is Block
+    assert type(blocks[3]) is Block
+
+
+def test_block_parser_returns_empty_list_for_empty_dsp():
+    assert BlockParser({}).parse() == []
+

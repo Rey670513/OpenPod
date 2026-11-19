@@ -18,6 +18,7 @@ class BlockParser:
         for key, block_data in self.dsp_blocks.items():
             if not key.startswith("block"):
                 continue
-            block_type = Amp if key == "block3" else Cab if key == "block4" else Block
+            type_attr = block_data.get("@type") if isinstance(block_data, Mapping) else None
+            block_type = Amp if type_attr == 1 else Cab if type_attr == 2 else Block
             parsed_blocks.append(block_type(block_data))
         return parsed_blocks
