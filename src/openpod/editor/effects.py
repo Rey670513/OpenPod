@@ -1,0 +1,153 @@
+"""
+Effect block editors for POD Go DSP blocks.
+"""
+
+from .block import Block
+
+
+class Distortion(Block):
+    """Editor for distortion, overdrive, and fuzz blocks."""
+
+    @property
+    def gain(self):
+        return self._block["Gain"]
+
+    @gain.setter
+    def gain(self, value):
+        self.set("Gain", float(value))
+
+    @property
+    def tone(self):
+        return self._block["Tone"]
+
+    @tone.setter
+    def tone(self, value):
+        self.set("Tone", float(value))
+
+    @property
+    def level(self):
+        return self._block["Level"]
+
+    @level.setter
+    def level(self, value):
+        self.set("Level", float(value))
+
+
+class Delay(Block):
+    """Editor for delay blocks."""
+
+    @property
+    def time(self):
+        return self._block["Time"]
+
+    @time.setter
+    def time(self, value):
+        self.set("Time", float(value))
+
+    @property
+    def feedback(self):
+        return self._block["Feedback"]
+
+    @feedback.setter
+    def feedback(self, value):
+        self.set("Feedback", float(value))
+
+    @property
+    def mix(self):
+        return self._block["Mix"]
+
+    @mix.setter
+    def mix(self, value):
+        self.set("Mix", float(value))
+
+    @property
+    def depth(self):
+        return self._block.get("Depth")
+
+    @depth.setter
+    def depth(self, value):
+        self.set("Depth", float(value))
+
+    @property
+    def level(self):
+        return self._block["Level"]
+
+    @level.setter
+    def level(self, value):
+        self.set("Level", float(value))
+
+
+class Wah(Block):
+    """Editor for wah blocks."""
+
+    @property
+    def pedal(self):
+        return self._block["Pedal"]
+
+    @pedal.setter
+    def pedal(self, value):
+        self.set("Pedal", float(value))
+
+    @property
+    def mix(self):
+        return self._block.get("Mix")
+
+    @mix.setter
+    def mix(self, value):
+        self.set("Mix", float(value))
+
+    @property
+    def level(self):
+        return self._block.get("Level")
+
+    @level.setter
+    def level(self, value):
+        self.set("Level", float(value))
+
+
+class Volume(Block):
+    """Editor for volume/pan blocks."""
+
+    @property
+    def pedal(self):
+        return self._block["Pedal"]
+
+    @pedal.setter
+    def pedal(self, value):
+        self.set("Pedal", float(value))
+
+    @property
+    def volume_taper(self):
+        return self._block.get("VolumeTaper")
+
+    @volume_taper.setter
+    def volume_taper(self, value):
+        self.set("VolumeTaper", int(value))
+
+
+class EQ(Block):
+    """Editor for equalizer blocks."""
+
+    @property
+    def center_freq(self):
+        return self._block.get("CenterFreq")
+
+    @center_freq.setter
+    def center_freq(self, value):
+        self.set("CenterFreq", float(value))
+
+    @property
+    def tilt(self):
+        return self._block.get("Tilt")
+
+    @tilt.setter
+    def tilt(self, value):
+        self.set("Tilt", float(value))
+
+    @property
+    def level(self):
+        return self._block["Level"]
+
+    @level.setter
+    def level(self, value):
+        self.set("Level", float(value))
