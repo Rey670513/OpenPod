@@ -72,10 +72,29 @@ class PresetEditor:
         raise KeyError("Amp")
 
     @property
+    def has_cab(self) -> bool:
+        return any(isinstance(b, Cab) for b in self.blocks)
+
+    @property
+    def has_ir(self) -> bool:
+        from .effects import IR
+        return any(isinstance(b, IR) for b in self.blocks)
+
+    @property
+    def ir(self):
+        from .effects import IR
+        for block in self.blocks:
+            if isinstance(block, IR):
+                return block
+        raise KeyError("IR")
+
+    @property
     def cab(self):
         for block in self.blocks:
             if isinstance(block, Cab):
                 return block
+        if self.has_ir:
+            raise KeyError("Cab block not found; preset uses an IR block (accessible via preset.ir)")
         raise KeyError("Cab")
 
     @property

@@ -199,3 +199,47 @@ class OutputBlock(Block):
     @pan.setter
     def pan(self, value):
         self.set("pan", float(value))
+
+
+class IR(Block):
+    """Editor for 3rd-party Impulse Response (IR) blocks."""
+
+    @property
+    def index(self) -> int:
+        return int(self._block.get("Index", 1))
+
+    @index.setter
+    def index(self, value: int):
+        self.set("Index", int(value))
+
+    @property
+    def low_cut(self) -> float:
+        return float(self._block.get("LowCut", 0.0))
+
+    @low_cut.setter
+    def low_cut(self, value: float):
+        self.set("LowCut", float(value))
+
+    @property
+    def high_cut(self) -> float:
+        return float(self._block.get("HighCut", 20000.0))
+
+    @high_cut.setter
+    def high_cut(self, value: float):
+        self.set("HighCut", float(value))
+
+    @property
+    def mix(self) -> float:
+        return float(self._block.get("Mix", 1.0))
+
+    @mix.setter
+    def mix(self, value: float):
+        self.set("Mix", float(value))
+
+    @property
+    def level(self) -> float:
+        return float(self._block.get("Level", 0.0))
+
+    @level.setter
+    def level(self, value: float):
+        self.set("Level", float(value))
