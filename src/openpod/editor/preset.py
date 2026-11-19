@@ -23,7 +23,7 @@ class PresetEditor:
         if not isinstance(root, dict) or "meta" not in root:
             raise ValueError("struktur preset tidak valid: 'meta' tidak ditemukan")
 
-    def validate(self) -> bool:
+    def validate(self, strict_dsp: bool = False) -> bool:
         """Validate that the preset contains complete tone and dsp0 structures."""
         self._validate_structure()
         root = self.data["data"]
@@ -31,7 +31,71 @@ class PresetEditor:
             raise ValueError("struktur preset tidak valid: 'tone' tidak ditemukan")
         if "dsp0" not in root["tone"] or not isinstance(root["tone"]["dsp0"], dict):
             raise ValueError("struktur preset tidak valid: 'dsp0' tidak ditemukan")
+        if strict_dsp:
+            alloc = self.check_dsp_allocation()
+            if not alloc["valid"]:
+                raise ValueError(f"DSP limit exceeded: {', '.join(alloc['errors'])}")
         return True
+
+    def check_dsp_allocation(self) -> dict:
+        """Verify POD Go hardware DSP limits (fixed blocks and max 4 assignable User FX)."""
+        dsp0 = self.data.get("data", {}).get("tone", {}).get("dsp0", {})
+        amp_count = 0
+        cab_ir_count = 0
+        wah_count = 0
+        vol_count = 0
+        fx_loop_count = 0
+        eq_count = 0
+        user_fx_count = 0
+
+        for key, block in dsp0.items():
+            if not key.startswith("block") or not isinstance(block, dict):
+                continue
+            model = str(block.get("@model", ""))
+            type_attr = block.get("@type")
+
+            if type_attr == 1 or model.startswith("HD2_Amp"):
+                amp_count += 1
+            elif type_attr in (2, 3) or model.startswith("HD2_Cab") or model.startswith("HD2_ImpulseResponse"):
+                cab_ir_count += 1
+            elif model.startswith("HD2_Wah"):
+                wah_count += 1
+            elif model.startswith("HD2_VolPan"):
+                vol_count += 1
+            elif model.startswith("HD2_FXLoop"):
+                fx_loop_count += 1
+            elif model.startswith("HD2_EQ"):
+                eq_count += 1
+            else:
+                user_fx_count += 1
+
+        errors = []
+        if amp_count > 1:
+            errors.append(f"Amp limit exceeded ({amp_count}/1)")
+        if cab_ir_count > 1:
+            errors.append(f"Cab/IR limit exceeded ({cab_ir_count}/1)")
+        if wah_count > 1:
+            errors.append(f"Wah limit exceeded ({wah_count}/1)")
+        if vol_count > 1:
+            errors.append(f"Volume limit exceeded ({vol_count}/1)")
+        if fx_loop_count > 1:
+            errors.append(f"FX Loop limit exceeded ({fx_loop_count}/1)")
+        if eq_count > 1:
+            errors.append(f"EQ limit exceeded ({eq_count}/1)")
+        if user_fx_count > 4:
+            errors.append(f"User FX limit exceeded ({user_fx_count}/4)")
+
+        return {
+            "amp_count": amp_count,
+            "cab_ir_count": cab_ir_count,
+            "wah_count": wah_count,
+            "vol_count": vol_count,
+            "fx_loop_count": fx_loop_count,
+            "eq_count": eq_count,
+            "user_fx_count": user_fx_count,
+            "valid": len(errors) == 0,
+            "errors": errors,
+        }
 
     @property
     def metadata(self):
