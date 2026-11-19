@@ -151,3 +151,51 @@ class EQ(Block):
     @level.setter
     def level(self, value):
         self.set("Level", float(value))
+
+
+class InputBlock(Block):
+    """Editor for input routing and noise gate."""
+
+    @property
+    def noise_gate(self):
+        return bool(self._block.get("noiseGate", False))
+
+    @noise_gate.setter
+    def noise_gate(self, value):
+        self.set("noiseGate", bool(value))
+
+    @property
+    def threshold(self):
+        return self._block.get("threshold")
+
+    @threshold.setter
+    def threshold(self, value):
+        self.set("threshold", float(value))
+
+    @property
+    def decay(self):
+        return self._block.get("decay")
+
+    @decay.setter
+    def decay(self, value):
+        self.set("decay", float(value))
+
+
+class OutputBlock(Block):
+    """Editor for output routing, gain, and pan."""
+
+    @property
+    def gain(self):
+        return self._block.get("gain")
+
+    @gain.setter
+    def gain(self, value):
+        self.set("gain", float(value))
+
+    @property
+    def pan(self):
+        return self._block.get("pan")
+
+    @pan.setter
+    def pan(self, value):
+        self.set("pan", float(value))

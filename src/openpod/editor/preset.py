@@ -62,6 +62,22 @@ class PresetEditor:
         raise KeyError("Cab")
 
     @property
+    def input(self):
+        dsp0 = self.data["data"]["tone"]["dsp0"]
+        if "input" not in dsp0:
+            raise KeyError("input")
+        from .effects import InputBlock
+        return InputBlock(dsp0["input"])
+
+    @property
+    def output(self):
+        dsp0 = self.data["data"]["tone"]["dsp0"]
+        if "output" not in dsp0:
+            raise KeyError("output")
+        from .effects import OutputBlock
+        return OutputBlock(dsp0["output"])
+
+    @property
     def blocks(self):
         dsp0 = self.data["data"]["tone"]["dsp0"]
         from openpod.parser.block import BlockParser
