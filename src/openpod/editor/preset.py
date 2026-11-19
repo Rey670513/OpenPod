@@ -82,6 +82,15 @@ class PresetEditor:
 
         return SnapshotParser(tone).parse()
 
+    def snapshot(self, identifier):
+        snapshots = self.snapshots
+        if isinstance(identifier, int):
+            return snapshots[identifier]
+        for s in snapshots:
+            if s.name == identifier:
+                return s
+        raise KeyError(identifier)
+
     def save(self, filename=None):
         target = self.filename if filename is None else Path(filename)
         temp_path = None

@@ -22,6 +22,14 @@ class Snapshot:
     def name(self, value):
         self._data["@name"] = str(value)
 
+    @property
+    def valid(self):
+        return bool(self._data.get("@valid", False))
+
+    @property
+    def index(self):
+        return self._index()
+
     def get_parameter(self, block, name):
         self._validate_parameter(block, name)
         block_key = self._block_key(block)

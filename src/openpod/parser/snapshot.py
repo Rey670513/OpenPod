@@ -12,11 +12,15 @@ class SnapshotParser:
         self.tone = tone
 
     def parse(self) -> list[Snapshot]:
-        return [
-            Snapshot(
-                self.tone[f"snapshot{index}"],
-                tone=self.tone,
-                key=f"snapshot{index}",
-            )
-            for index in range(4)
-        ]
+        snapshots = []
+        for index in range(4):
+            key = f"snapshot{index}"
+            if key in self.tone and isinstance(self.tone[key], Mapping):
+                snapshots.append(
+                    Snapshot(
+                        self.tone[key],
+                        tone=self.tone,
+                        key=key,
+                    )
+                )
+        return snapshots
