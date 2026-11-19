@@ -122,3 +122,47 @@ def test_snapshot_rejects_non_finite_generic_value_without_mutating():
 
     assert snapshot._data["@valid"] is False
     assert "controller" not in snapshot._data
+
+
+def test_snapshot_has_parameter_checks_explicit_override():
+    preset = PresetEditor("Richie Sambora.pgp")
+    snapshot = preset.snapshots[1]
+    amp = preset.amp
+
+    assert snapshot.has_parameter(amp, "Drive") is False
+    snapshot.set_parameter(amp, "Drive", 0.7)
+    assert snapshot.has_parameter(amp, "Drive") is True
+
+
+def test_snapshot_copy_from_replicates_settings():
+    preset = PresetEditor("Richie Sambora.pgp")
+    snap0 = preset.snapshots[0]
+    snap1 = preset.snapshots[1]
+    amp = preset.amp
+
+    snap0.name = "Custom 1"
+    snap0.set_parameter(amp, "Drive", 0.75)
+    snap0.set_block_enabled(amp, False)
+
+    snap1.copy_from(snap0)
+
+    assert snap1.name == "Custom 1"
+    assert snap1.get_parameter(amp, "Drive") == 0.75
+    assert snap1.get_block_enabled(amp) is False
+    assert snap1.valid is True
+
+
+def test_snapshot_revert_parameter_removes_override():
+    preset = PresetEditor("Richie Sambora.pgp")
+    snapshot = preset.snapshots[1]
+    amp = preset.amp
+    original_drive = amp.drive
+
+    snapshot.set_parameter(amp, "Drive", 0.9)
+    assert snapshot.has_parameter(amp, "Drive") is True
+    assert snapshot.get_parameter(amp, "Drive") == 0.9
+
+    snapshot.revert_parameter(amp, "Drive")
+    assert snapshot.has_parameter(amp, "Drive") is False
+    assert snapshot.get_parameter(amp, "Drive") == original_drive
+

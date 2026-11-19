@@ -45,6 +45,30 @@ class Snapshot:
 
         return block.get(name)
 
+    def has_parameter(self, block, name):
+        self._validate_parameter(block, name)
+        block_key = self._block_key(block)
+        controllers = self._data.get("controllers", {}).get("dsp0", {}).get(block_key, {})
+        return name in controllers and "@value" in controllers[name]
+
+    def revert_parameter(self, block, name):
+        self._validate_parameter(block, name)
+        block_key = self._block_key(block)
+        controllers = self._data.get("controllers", {}).get("dsp0", {}).get(block_key, {})
+        if name in controllers:
+            del controllers[name]
+
+    def copy_from(self, source):
+        if not isinstance(source, Snapshot):
+            raise TypeError("source must be a Snapshot instance")
+        import copy
+        self.name = source.name
+        self._data["@valid"] = source.valid
+        if "blocks" in source._data:
+            self._data["blocks"] = copy.deepcopy(source._data["blocks"])
+        if "controllers" in source._data:
+            self._data["controllers"] = copy.deepcopy(source._data["controllers"])
+
     def get_block_enabled(self, block):
         self._validate_block(block)
         block_key = self._block_key(block)
