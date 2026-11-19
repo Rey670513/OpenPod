@@ -48,6 +48,23 @@ class PresetEditor:
         self.data["data"]["meta"]["name"] = str(value)
 
     @property
+    def tempo(self) -> float:
+        global_params = self.data.get("data", {}).get("tone", {}).get("global", {})
+        return float(global_params.get("@tempo", 120.0))
+
+    @tempo.setter
+    def tempo(self, value: float):
+        import math
+        from numbers import Real
+        if not isinstance(value, Real) or not math.isfinite(value):
+            raise ValueError("tempo must be a finite number")
+        val = float(value)
+        if not 20.0 <= val <= 300.0:
+            raise ValueError("tempo must be between 20.0 and 300.0")
+        global_params = self.data.setdefault("data", {}).setdefault("tone", {}).setdefault("global", {})
+        global_params["@tempo"] = val
+
+    @property
     def amp(self):
         for block in self.blocks:
             if isinstance(block, Amp):

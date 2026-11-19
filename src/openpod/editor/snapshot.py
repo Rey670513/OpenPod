@@ -30,6 +30,21 @@ class Snapshot:
     def index(self):
         return self._index()
 
+    @property
+    def tempo(self) -> float:
+        return float(self._data.get("@tempo", 120.0))
+
+    @tempo.setter
+    def tempo(self, value: float):
+        import math
+        from numbers import Real
+        if not isinstance(value, Real) or not math.isfinite(value):
+            raise ValueError("tempo must be a finite number")
+        val = float(value)
+        if not 20.0 <= val <= 300.0:
+            raise ValueError("tempo must be between 20.0 and 300.0")
+        self._data["@tempo"] = val
+
     def get_parameter(self, block, name):
         self._validate_parameter(block, name)
         block_key = self._block_key(block)
