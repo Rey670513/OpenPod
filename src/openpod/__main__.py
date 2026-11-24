@@ -36,6 +36,19 @@ def _export_json(filename, output, parser):
         parser.error(f"gagal menulis file JSON: {error}")
 
 
+def _match(audio, output, name, parser):
+    from openpod.matcher import ToneMatcher
+
+    try:
+        preset = ToneMatcher.match_audio(audio, name=name)
+        preset.save(output)
+        print(f"Berhasil membuat preset '{name}' di {output}")
+    except FileNotFoundError:
+        parser.error(f"file audio tidak ditemukan: {audio}")
+    except Exception as error:
+        parser.error(f"gagal mencocokkan audio: {error}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="openpod",
@@ -63,6 +76,14 @@ def main():
     export_parser.add_argument("filename")
     export_parser.add_argument("output")
 
+    match_parser = subparsers.add_parser(
+        "match",
+        help="Match guitar tone from a WAV audio file and generate a POD Go preset.",
+    )
+    match_parser.add_argument("audio", help="Path to reference audio file (.wav)")
+    match_parser.add_argument("-o", "--output", required=True, help="Output .pgp preset file path")
+    match_parser.add_argument("-n", "--name", default="Matched Tone", help="Preset name")
+
     args = parser.parse_args()
 
     if args.command == "inspect":
@@ -73,6 +94,10 @@ def main():
 
     if args.command == "export-json":
         _export_json(args.filename, args.output, parser)
+        return
+
+    if args.command == "match":
+        _match(args.audio, args.output, args.name, parser)
         return
 
     parser.print_help()
