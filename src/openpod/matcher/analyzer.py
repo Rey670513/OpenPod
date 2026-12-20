@@ -36,6 +36,14 @@ class AudioAnalyzer:
 
     @classmethod
     def analyze_wav(cls, path: str | Path, fft_size: int = 2048) -> AudioFeatures:
+        if (
+            isinstance(fft_size, bool)
+            or not isinstance(fft_size, int)
+            or fft_size < 2
+            or (fft_size & (fft_size - 1)) != 0
+        ):
+            raise ValueError("fft_size must be a power of 2 >= 2")
+
         wav_path = Path(path)
         with wave.open(str(wav_path), "rb") as wav:
             n_channels = wav.getnchannels()
@@ -43,48 +51,88 @@ class AudioAnalyzer:
             framerate = wav.getframerate()
             n_frames = wav.getnframes()
 
-            read_count = min(n_frames, fft_size * 4)
+            if sampwidth != 2:
+                raise ValueError(f"Only 16-bit PCM WAV is supported, got {sampwidth * 8}-bit")
+            if n_channels < 1:
+                raise ValueError(f"Invalid channel count: {n_channels}")
+            if framerate <= 0:
+                raise ValueError(f"Invalid sample rate: {framerate}")
+
+            # Read up to 2 seconds (or at least 4 FFT windows) to capture sustained tone
+            max_frames = max(fft_size * 4, framerate * 2)
+            read_count = min(n_frames, max_frames)
             raw_data = wav.readframes(read_count)
 
-        if sampwidth != 2:
-            raise ValueError(f"Only 16-bit PCM WAV is supported, got {sampwidth * 8}-bit")
+        # Unpack samples and downmix all channels to mono in [-1.0, 1.0]
+        frame_bytes = 2 * n_channels
+        sample_count = len(raw_data) // frame_bytes
+        if sample_count == 0:
+            return AudioFeatures(0.0, 0.0, 0.0, 0.0, 0.0)
 
-        # Unpack samples into floats [-1.0, 1.0]
-        sample_count = len(raw_data) // (2 * n_channels)
-        unpacked = struct.unpack(f"<{sample_count * n_channels}h", raw_data[: sample_count * n_channels * 2])
+        unpacked = struct.unpack(
+            f"<{sample_count * n_channels}h",
+            raw_data[: sample_count * frame_bytes],
+        )
 
-        samples = []
-        for i in range(sample_count):
-            if n_channels == 1:
-                val = unpacked[i] / 32768.0
-            else:
-                val = (unpacked[i * 2] + unpacked[i * 2 + 1]) / 65536.0
-            samples.append(val)
+        if n_channels == 1:
+            samples = [s / 32768.0 for s in unpacked]
+        elif n_channels == 2:
+            samples = [
+                (unpacked[i] + unpacked[i + 1]) / 65536.0
+                for i in range(0, len(unpacked), 2)
+            ]
+        else:
+            scale = 32768.0 * n_channels
+            samples = [
+                sum(unpacked[i : i + n_channels]) / scale
+                for i in range(0, len(unpacked), n_channels)
+            ]
 
-        if not samples:
-            return AudioFeatures(0.5, 0.5, 0.5, 0.5, 0.5)
+        peak = max(abs(s) for s in samples)
+        if peak < 1e-6:
+            return AudioFeatures(0.0, 0.0, 0.0, 0.0, 0.0)
 
-        # Truncate or zero-pad to exactly fft_size
-        windowed = samples[:fft_size]
-        if len(windowed) < fft_size:
-            windowed.extend([0.0] * (fft_size - len(windowed)))
+        # Split into non-overlapping frames of fft_size and select up to 4 most active frames
+        frames: list[tuple[float, list[float]]] = []
+        for start in range(0, len(samples), fft_size):
+            chunk = samples[start : start + fft_size]
+            if len(chunk) < fft_size:
+                if frames:
+                    break
+                chunk = chunk + [0.0] * (fft_size - len(chunk))
+            energy = sum(s * s for s in chunk) / fft_size
+            frames.append((energy, chunk))
 
-        # Apply Hann window to reduce spectral leakage
-        hann = [windowed[i] * 0.5 * (1.0 - math.cos(2.0 * math.pi * i / (fft_size - 1))) for i in range(fft_size)]
-        complex_samples = [complex(v, 0.0) for v in hann]
+        frames.sort(key=lambda item: item[0], reverse=True)
+        selected_frames = [chunk for _, chunk in frames[:4]]
 
-        # Compute FFT spectrum
-        spectrum = _fft(complex_samples)
+        hann_weights = [
+            0.5 * (1.0 - math.cos(2.0 * math.pi * i / (fft_size - 1)))
+            for i in range(fft_size)
+        ]
+
         half_n = fft_size // 2
-        magnitudes = [abs(spectrum[i]) for i in range(half_n)]
+        magnitudes = [0.0] * half_n
+        for frame in selected_frames:
+            complex_samples = [
+                complex(frame[i] * hann_weights[i], 0.0)
+                for i in range(fft_size)
+            ]
+            spectrum = _fft(complex_samples)
+            for i in range(half_n):
+                magnitudes[i] += abs(spectrum[i])
+
+        frame_count = len(selected_frames)
+        magnitudes = [m / frame_count for m in magnitudes]
 
         bin_hz = framerate / fft_size
+        nyquist = framerate / 2.0
 
         def band_energy(low_hz: float, high_hz: float) -> float:
-            low_bin = max(1, int(low_hz / bin_hz))
-            high_bin = min(half_n - 1, int(high_hz / bin_hz))
-            if low_bin >= high_bin:
-                return magnitudes[low_bin]
+            if low_hz >= nyquist or half_n <= 1:
+                return 0.0
+            low_bin = max(1, min(half_n - 1, int(low_hz / bin_hz)))
+            high_bin = max(low_bin, min(half_n - 1, int(min(high_hz, nyquist) / bin_hz)))
             sub = magnitudes[low_bin : high_bin + 1]
             return sum(sub) / len(sub)
 
@@ -99,10 +147,11 @@ class AudioAnalyzer:
         treble_n = min(1.0, (raw_treble / total) * 2.0)
         presence_n = min(1.0, (raw_presence / total) * 2.0)
 
-        # Dynamic analysis: estimate drive from crest factor
-        peak = max(abs(s) for s in samples)
-        rms = math.sqrt(sum(s * s for s in samples) / len(samples)) + 1e-9
-        crest = peak / rms  # Lower crest factor indicates saturated/compressed signal
+        # Dynamic analysis on active frames: estimate drive from crest factor
+        active_samples = [s for frame in selected_frames for s in frame]
+        active_peak = max(abs(s) for s in active_samples)
+        rms = math.sqrt(sum(s * s for s in active_samples) / len(active_samples)) + 1e-9
+        crest = active_peak / rms  # Lower crest factor indicates saturated/compressed signal
         # Map crest factor 1.2..5.0 to drive 1.0..0.1
         drive = max(0.0, min(1.0, 1.0 - ((crest - 1.2) / 3.8)))
 

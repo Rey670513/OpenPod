@@ -1,4 +1,6 @@
 import json
+import math
+from numbers import Real
 import tempfile
 from pathlib import Path
 
@@ -11,9 +13,15 @@ class PresetEditor:
     Editor for POD Go preset (.pgp) files.
     """
 
-    def __init__(self, filename):
-        self.filename = Path(filename)
-        self.data = json.loads(self.filename.read_text())
+    def __init__(self, filename=None, *, data=None):
+        if data is not None:
+            self.filename = Path(filename) if filename is not None else None
+            self.data = data
+        elif filename is not None:
+            self.filename = Path(filename)
+            self.data = json.loads(self.filename.read_text(encoding="utf-8"))
+        else:
+            raise ValueError("filename or data is required")
         self._validate_structure()
 
     def _validate_structure(self):
@@ -118,9 +126,7 @@ class PresetEditor:
 
     @tempo.setter
     def tempo(self, value: float):
-        import math
-        from numbers import Real
-        if not isinstance(value, Real) or not math.isfinite(value):
+        if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
             raise ValueError("tempo must be a finite number")
         val = float(value)
         if not 20.0 <= val <= 300.0:
@@ -201,14 +207,26 @@ class PresetEditor:
     def footswitch(self, block):
         from .controller import FootswitchAssignment
         key = self._block_key(block)
-        fs_dsp0 = (
-            self.data.setdefault("data", {})
-            .setdefault("tone", {})
-            .setdefault("footswitch", {})
-            .setdefault("dsp0", {})
+        existing = (
+            self.data.get("data", {})
+            .get("tone", {})
+            .get("footswitch", {})
+            .get("dsp0", {})
+            .get(key)
         )
-        entry = fs_dsp0.setdefault(key, {})
-        return FootswitchAssignment(entry)
+        if isinstance(existing, dict):
+            return FootswitchAssignment(existing)
+
+        def _attach(entry: dict) -> None:
+            fs_dsp0 = (
+                self.data.setdefault("data", {})
+                .setdefault("tone", {})
+                .setdefault("footswitch", {})
+                .setdefault("dsp0", {})
+            )
+            fs_dsp0[key] = entry
+
+        return FootswitchAssignment({}, on_mutate=_attach)
 
     def assign_footswitch(
         self,
@@ -235,6 +253,20 @@ class PresetEditor:
         min_val: float = 0.0,
         max_val: float = 1.0,
     ):
+        if isinstance(controller, bool) or not isinstance(controller, int):
+            raise ValueError("controller must be an integer")
+        if (
+            isinstance(min_val, bool)
+            or not isinstance(min_val, Real)
+            or not math.isfinite(min_val)
+        ):
+            raise ValueError("min_val must be a finite number")
+        if (
+            isinstance(max_val, bool)
+            or not isinstance(max_val, Real)
+            or not math.isfinite(max_val)
+        ):
+            raise ValueError("max_val must be a finite number")
         key = self._block_key(block)
         controllers = (
             self.data.setdefault("data", {})
@@ -258,7 +290,7 @@ class PresetEditor:
 
     def snapshot(self, identifier):
         snapshots = self.snapshots
-        if isinstance(identifier, int):
+        if isinstance(identifier, int) and not isinstance(identifier, bool):
             return snapshots[identifier]
         for s in snapshots:
             if s.name == identifier:
@@ -266,7 +298,14 @@ class PresetEditor:
         raise KeyError(identifier)
 
     def save(self, filename=None):
-        target = self.filename if filename is None else Path(filename)
+        if filename is None:
+            if self.filename is None:
+                raise ValueError(
+                    "filename is required when saving an unsaved or generated preset"
+                )
+            target = self.filename
+        else:
+            target = Path(filename)
         temp_path = None
 
         try:
@@ -279,7 +318,7 @@ class PresetEditor:
                 delete=False,
             ) as temp_file:
                 temp_path = Path(temp_file.name)
-                json.dump(self.data, temp_file, indent=1)
+                json.dump(self.data, temp_file, indent=1, allow_nan=False)
                 temp_file.flush()
 
             temp_path.replace(target)

@@ -6,8 +6,15 @@ Footswitch and hardware expression controller mapping for Line 6 POD Go.
 class FootswitchAssignment:
     """Editor for block footswitch assignments."""
 
-    def __init__(self, data: dict):
+    def __init__(self, data: dict, on_mutate=None):
         self._data = data
+        self._on_mutate = on_mutate
+
+    def _attach(self) -> None:
+        if self._on_mutate is not None:
+            callback = self._on_mutate
+            self._on_mutate = None
+            callback(self._data)
 
     @property
     def index(self) -> int:
@@ -15,6 +22,7 @@ class FootswitchAssignment:
 
     @index.setter
     def index(self, value: int):
+        self._attach()
         self._data["@fs_index"] = int(value)
 
     @property
@@ -23,6 +31,7 @@ class FootswitchAssignment:
 
     @enabled.setter
     def enabled(self, value: bool):
+        self._attach()
         self._data["@fs_enabled"] = bool(value)
 
     @property
@@ -31,6 +40,7 @@ class FootswitchAssignment:
 
     @label.setter
     def label(self, value: str):
+        self._attach()
         self._data["@fs_label"] = str(value)
 
     @property
@@ -39,6 +49,7 @@ class FootswitchAssignment:
 
     @led_color.setter
     def led_color(self, value: int):
+        self._attach()
         self._data["@fs_ledcolor"] = int(value)
 
     @property
@@ -47,4 +58,5 @@ class FootswitchAssignment:
 
     @momentary.setter
     def momentary(self, value: bool):
+        self._attach()
         self._data["@fs_momentary"] = bool(value)

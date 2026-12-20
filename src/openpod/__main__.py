@@ -12,7 +12,7 @@ def _load_preset(filename, parser):
         parser.error(f"file tidak ditemukan: {filename}")
     except (json.JSONDecodeError, UnicodeDecodeError):
         parser.error(f"JSON preset tidak valid: {filename}")
-    except (KeyError, TypeError) as error:
+    except (KeyError, TypeError, ValueError) as error:
         parser.error(f"struktur preset tidak valid: {error}")
 
 

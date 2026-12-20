@@ -42,9 +42,9 @@ class Amp(Block):
                 f"{parameter} must be a finite number between 0.0 and 1.0"
             )
 
-    @property
-    def model(self):
-        return self._block["@model"]
+    def _set_normalized(self, parameter, value):
+        self.validate_parameter_value(parameter, value)
+        self.set(parameter, float(value))
 
     @property
     def drive(self):
@@ -52,7 +52,7 @@ class Amp(Block):
 
     @drive.setter
     def drive(self, value):
-        self.set("Drive", float(value))
+        self._set_normalized("Drive", value)
 
     @property
     def bass(self):
@@ -60,7 +60,7 @@ class Amp(Block):
 
     @bass.setter
     def bass(self, value):
-        self.set("Bass", float(value))
+        self._set_normalized("Bass", value)
 
     @property
     def mid(self):
@@ -68,7 +68,7 @@ class Amp(Block):
 
     @mid.setter
     def mid(self, value):
-        self.set("Mid", float(value))
+        self._set_normalized("Mid", value)
 
     @property
     def treble(self):
@@ -76,7 +76,7 @@ class Amp(Block):
 
     @treble.setter
     def treble(self, value):
-        self.set("Treble", float(value))
+        self._set_normalized("Treble", value)
 
     @property
     def presence(self):
@@ -84,7 +84,7 @@ class Amp(Block):
 
     @presence.setter
     def presence(self, value):
-        self.set("Presence", float(value))
+        self._set_normalized("Presence", value)
 
     @property
     def master(self):
@@ -92,5 +92,5 @@ class Amp(Block):
 
     @master.setter
     def master(self, value):
-        self.set("Master", float(value))
+        self._set_normalized("Master", value)
 

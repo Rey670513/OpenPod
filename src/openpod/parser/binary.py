@@ -31,6 +31,8 @@ class BinaryReader:
         return end - current
 
     def read_bytes(self, size: int) -> bytes:
+        if size < 0:
+            raise ValueError("size must be non-negative")
         data = self._stream.read(size)
 
         if len(data) != size:
@@ -92,14 +94,24 @@ class BinaryWriter:
         self.write_bytes(struct.pack("<f", value))
 
     def write_string(self, value: str, size: int | None = None, encoding: str = "utf-8") -> None:
-        encoded = value.encode(encoding)
         if size is not None:
-            if len(encoded) >= size:
-                self.write_bytes(encoded[:size])
-            else:
-                self.write_bytes(encoded + b"\x00" * (size - len(encoded)))
+            if size < 0:
+                raise ValueError("size must be non-negative")
+            encoded = value.encode(encoding)
+            if len(encoded) > size:
+                # Truncate on a character boundary to avoid corrupt multi-byte sequences
+                chars = []
+                total = 0
+                for ch in value:
+                    ch_bytes = ch.encode(encoding)
+                    if total + len(ch_bytes) > size:
+                        break
+                    chars.append(ch_bytes)
+                    total += len(ch_bytes)
+                encoded = b"".join(chars)
+            self.write_bytes(encoded + b"\x00" * (size - len(encoded)))
         else:
-            self.write_bytes(encoded + b"\x00")
+            self.write_bytes(value.encode(encoding) + b"\x00")
 
     def to_bytes(self) -> bytes:
         return self._stream.getvalue()

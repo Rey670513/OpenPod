@@ -1,6 +1,5 @@
 from openpod.editor import PresetEditor
 from openpod.matcher import AudioFeatures, ToneMatcher
-from test_audio_analyzer import create_synthetic_wav
 
 
 def test_tone_matcher_from_features():
@@ -24,9 +23,8 @@ def test_tone_matcher_from_features():
     assert preset.validate() is True
 
 
-def test_tone_matcher_match_audio_end_to_end(tmp_path):
-    wav_path = tmp_path / "guitar_track.wav"
-    create_synthetic_wav(wav_path, frequency=800.0, duration=0.3)
+def test_tone_matcher_match_audio_end_to_end(tmp_path, make_wav):
+    wav_path = make_wav("guitar_track.wav", frequency=800.0, duration=0.3)
 
     preset = ToneMatcher.match_audio(wav_path, name="Matched Guitar")
 

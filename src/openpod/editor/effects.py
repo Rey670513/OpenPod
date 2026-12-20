@@ -122,7 +122,7 @@ class Volume(Block):
 
     @volume_taper.setter
     def volume_taper(self, value):
-        self.set("VolumeTaper", int(value))
+        self.set("VolumeTaper", bool(value))
 
 
 class EQ(Block):

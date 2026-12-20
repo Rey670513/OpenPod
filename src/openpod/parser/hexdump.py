@@ -1,6 +1,3 @@
-from typing import Iterable
-
-
 def hexdump(data: bytes, width: int = 16) -> str:
     """Return a formatted hexadecimal dump."""
 

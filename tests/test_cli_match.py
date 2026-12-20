@@ -1,15 +1,12 @@
-from pathlib import Path
 import pytest
 
 from openpod.__main__ import main
 from openpod.editor import PresetEditor
-from test_audio_analyzer import create_synthetic_wav
 
 
-def test_cli_match_generates_valid_preset(monkeypatch, capsys, tmp_path):
-    wav_file = tmp_path / "sample_guitar.wav"
+def test_cli_match_generates_valid_preset(monkeypatch, capsys, tmp_path, make_wav):
+    wav_file = make_wav("sample_guitar.wav", frequency=1200.0, duration=0.2)
     output_file = tmp_path / "matched_tone.pgp"
-    create_synthetic_wav(wav_file, frequency=1200.0, duration=0.2)
 
     monkeypatch.setattr(
         "sys.argv",

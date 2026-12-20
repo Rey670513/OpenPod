@@ -29,9 +29,13 @@ Export the preset data as formatted JSON while keeping the input file intact:
 openpod export-json "input.pgp" "output.json"
 ```
 
-Both commands report missing files and invalid preset JSON as command-line
-errors. The current editor and CLI read the JSON representation used by the
-included preset examples.
+Match a guitar tone from a 16-bit PCM `.wav` recording and synthesize a preset:
+
+```bash
+openpod match "reference.wav" -o "matched.pgp" -n "Matched Lead"
+```
+
+All commands report missing files and invalid inputs as command-line errors. The current editor and CLI read the JSON representation used by the included preset examples.
 
 ## Edit a preset
 
@@ -100,6 +104,13 @@ delay.parameter("Mix").value = 0.5
 `find_model()` takes the exact model identifier stored in the preset and raises
 `KeyError` if it is not found. A block's generic parameter API is available
 through `parameters`, `get()`, `set()`, item access, and `parameter()`.
+
+## Additional SDK features
+
+- **Generators & Tone Matching:** `ModernRock()` and `ToneMatcher.match_audio(wav_path, name=...)` build presets from the bundled template; call `preset.save("output.pgp")` with an explicit output path.
+- **IR, Input & Output blocks:** Access 3rd-party Impulse Response blocks via `preset.ir` (`preset.has_ir` / `preset.has_cab`), noise gate via `preset.input`, and output gain/pan via `preset.output`.
+- **Hardware Controls & Tempo:** Read/assign footswitches with `preset.footswitch(block)` / `preset.assign_footswitch(...)`, map expression pedals with `preset.assign_expression(...)`, and adjust global or per-snapshot BPM (`20.0–300.0`) via `preset.tempo` and `snapshot.tempo`.
+- **DSP Budget Guard:** Check POD Go block limits with `preset.check_dsp_allocation()` or `preset.validate(strict_dsp=True)`.
 
 ## Run tests
 

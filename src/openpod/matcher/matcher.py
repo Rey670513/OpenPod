@@ -3,6 +3,7 @@ Tone matcher engine: synthesizes Line 6 POD Go presets from audio features.
 """
 
 from importlib.resources import files
+import json
 from pathlib import Path
 
 from openpod.editor import PresetEditor
@@ -19,15 +20,16 @@ class ToneMatcher:
         name: str = "Matched Tone",
         template_name: str = "richie_sambora.pgp",
     ) -> PresetEditor:
-        template_path = files("openpod.templates").joinpath(template_name)
-        preset = PresetEditor(str(template_path))
+        template_text = (
+            files("openpod.templates")
+            .joinpath(template_name)
+            .read_text(encoding="utf-8")
+        )
+        preset = PresetEditor(data=json.loads(template_text))
 
         preset.name = name
 
         # Map tone spectral features to Amp parameters
-        if preset.has_cab:
-            pass  # Cab is present
-
         amp = preset.amp
         amp.bass = max(0.1, min(0.95, features.bass_energy))
         amp.mid = max(0.1, min(0.95, features.mid_energy))

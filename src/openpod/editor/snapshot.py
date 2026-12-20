@@ -38,7 +38,7 @@ class Snapshot:
     def tempo(self, value: float):
         import math
         from numbers import Real
-        if not isinstance(value, Real) or not math.isfinite(value):
+        if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
             raise ValueError("tempo must be a finite number")
         val = float(value)
         if not 20.0 <= val <= 300.0:
@@ -72,6 +72,7 @@ class Snapshot:
         controllers = self._data.get("controllers", {}).get("dsp0", {}).get(block_key, {})
         if name in controllers:
             del controllers[name]
+        self._sync_snapshot_controller(block_key, name)
 
     def copy_from(self, source):
         if not isinstance(source, Snapshot):
@@ -79,10 +80,18 @@ class Snapshot:
         import copy
         self.name = source.name
         self._data["@valid"] = source.valid
+        if "@tempo" in source._data:
+            self._data["@tempo"] = source._data["@tempo"]
+        else:
+            self._data.pop("@tempo", None)
         if "blocks" in source._data:
             self._data["blocks"] = copy.deepcopy(source._data["blocks"])
+        else:
+            self._data.pop("blocks", None)
         if "controllers" in source._data:
             self._data["controllers"] = copy.deepcopy(source._data["controllers"])
+        else:
+            self._data.pop("controllers", None)
 
     def get_block_enabled(self, block):
         self._validate_block(block)
@@ -112,12 +121,14 @@ class Snapshot:
         block_key = self._block_key(block)
         self._initialize_block_states()
 
-        # A parameter assigned to snapshots needs a value entry in every slot.
+        # A parameter assigned to snapshots needs a value entry in every existing slot.
         # Unset slots inherit the block's current value until explicitly changed.
         snapshot_values = []
         for index in range(4):
             snapshot_key = f"snapshot{index}"
-            snapshot = self._tone[snapshot_key]
+            snapshot = self._tone.get(snapshot_key)
+            if not isinstance(snapshot, dict):
+                continue
             controllers = snapshot.setdefault("controllers", {}).setdefault("dsp0", {})
             block_controllers = controllers.setdefault(block_key, {})
             parameter = block_controllers.setdefault(
@@ -127,12 +138,20 @@ class Snapshot:
             if "@value" not in parameter:
                 parameter["@value"] = block.get(name)
             parameter.setdefault("@fs_enabled", False)
+            if snapshot is self._data:
+                parameter["@value"] = value
             snapshot_values.append(parameter["@value"])
 
-        target_parameter = self._data["controllers"]["dsp0"][block_key][name]
+        target_parameter = (
+            self._data.setdefault("controllers", {})
+            .setdefault("dsp0", {})
+            .setdefault(block_key, {})
+            .setdefault(name, {"@fs_enabled": False, "@value": value})
+        )
         target_parameter["@value"] = value
         self._data["@valid"] = True
-        snapshot_values[self._index()] = value
+        if not snapshot_values:
+            snapshot_values.append(value)
 
         assignment = (
             self._tone.setdefault("controller", {})
@@ -144,6 +163,39 @@ class Snapshot:
             "@max": max(snapshot_values),
             "@controller": SNAPSHOT_CONTROLLER,
         }
+
+    def _sync_snapshot_controller(self, block_key, name):
+        if self._tone is None:
+            return
+        controller_dsp0 = self._tone.get("controller", {}).get("dsp0", {})
+        block_assignments = controller_dsp0.get(block_key)
+        if not isinstance(block_assignments, dict):
+            return
+        assignment = block_assignments.get(name)
+        if not isinstance(assignment, dict) or assignment.get("@controller") != SNAPSHOT_CONTROLLER:
+            return
+
+        remaining_values = []
+        for index in range(4):
+            snapshot = self._tone.get(f"snapshot{index}")
+            if not isinstance(snapshot, dict):
+                continue
+            param = (
+                snapshot.get("controllers", {})
+                .get("dsp0", {})
+                .get(block_key, {})
+                .get(name)
+            )
+            if isinstance(param, dict) and "@value" in param:
+                remaining_values.append(param["@value"])
+
+        if not remaining_values:
+            del block_assignments[name]
+            if not block_assignments:
+                del controller_dsp0[block_key]
+        else:
+            assignment["@min"] = min(remaining_values)
+            assignment["@max"] = max(remaining_values)
 
     def _validate_parameter(self, block, name):
         self._validate_block(block)
