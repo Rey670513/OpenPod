@@ -152,6 +152,32 @@ def test_amp_model_safely_returns_none_when_missing():
     assert Amp({}).model is None
 
 
+def test_cab_supports_spaced_high_cut_and_low_cut_keys_in_place():
+    from openpod.editor import Cab
+
+    cab = Cab(
+        {
+            "@model": "HD2_Cab1x6x9SoupProEllipse",
+            "@type": 2,
+            "Low Cut": 130.0,
+            "High Cut": 12600.0,
+            "Distance": 2.5,
+            "Level": 1.5,
+        }
+    )
+
+    assert cab.low_cut == 130.0
+    assert cab.high_cut == 12600.0
+
+    cab.low_cut = 110.0
+    cab.high_cut = 10500.0
+
+    assert cab.data["Low Cut"] == 110.0
+    assert cab.data["High Cut"] == 10500.0
+    assert "LowCut" not in cab.data
+    assert "HighCut" not in cab.data
+
+
 def test_volume_taper_uses_boolean_schema(sample_preset_path):
     preset = PresetEditor(sample_preset_path)
     vol = Volume(preset.find_model("HD2_VolPanVolStereo").data)

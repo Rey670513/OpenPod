@@ -84,6 +84,12 @@ def main():
     match_parser.add_argument("-o", "--output", required=True, help="Output .pgp preset file path")
     match_parser.add_argument("-n", "--name", default="Matched Tone", help="Preset name")
 
+    gui_parser = subparsers.add_parser(
+        "gui",
+        help="Launch the OpenPod Desktop GUI application.",
+    )
+    gui_parser.add_argument("filename", nargs="?", help="Optional .pgp preset file to open.")
+
     args = parser.parse_args()
 
     if args.command == "inspect":
@@ -98,6 +104,12 @@ def main():
 
     if args.command == "match":
         _match(args.audio, args.output, args.name, parser)
+        return
+
+    if args.command == "gui":
+        from openpod.gui import launch_gui
+
+        launch_gui(initial_file=args.filename)
         return
 
     parser.print_help()

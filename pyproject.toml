@@ -24,3 +24,6 @@ where = ["src"]
 
 [project.scripts]
 openpod = "openpod.__main__:main"
+
+[project.gui-scripts]
+openpod-gui = "openpod.gui:main"

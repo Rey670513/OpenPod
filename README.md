@@ -111,6 +111,24 @@ through `parameters`, `get()`, `set()`, item access, and `parameter()`.
 - **IR, Input & Output blocks:** Access 3rd-party Impulse Response blocks via `preset.ir` (`preset.has_ir` / `preset.has_cab`), noise gate via `preset.input`, and output gain/pan via `preset.output`.
 - **Hardware Controls & Tempo:** Read/assign footswitches with `preset.footswitch(block)` / `preset.assign_footswitch(...)`, map expression pedals with `preset.assign_expression(...)`, and adjust global or per-snapshot BPM (`20.0–300.0`) via `preset.tempo` and `snapshot.tempo`.
 - **DSP Budget Guard:** Check POD Go block limits with `preset.check_dsp_allocation()` or `preset.validate(strict_dsp=True)`.
+- **Audio Preview Simulator:** Render approximate local WAV previews of Amp Drive, 4-band EQ, and Cab/IR filters using `AudioPreviewEngine` and play asynchronously on Windows with `AudioPlayer`.
+- **Live USB MIDI Controller:** Control a connected Line 6 POD Go in real time over native Windows USB MIDI (`PodGoMidiController` — Snapshots CC 69, Footswitches CC 49–54, Presets PC/Bank, EXP1/EXP2, Tap Tempo, Tuner, All Bypass).
+
+## Desktop App (GUI)
+
+Launch the native OpenPod Desktop editor directly:
+
+```bash
+openpod gui
+# or open a preset directly:
+openpod gui "Richie Sambora.pgp"
+```
+
+On Windows, you can also double-click `OpenPod.bat` (or drag a `.pgp` file onto it) to open the app without a console window. To build a standalone `dist\OpenPod.exe` with PyInstaller:
+
+```powershell
+.\scripts\build_exe.ps1
+```
 
 ## Run tests
 

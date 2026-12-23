@@ -16,6 +16,7 @@ htmlcov/
 build/
 dist/
 *.egg-info/
+*.spec
 
 # Editors & OS
 .vscode/
